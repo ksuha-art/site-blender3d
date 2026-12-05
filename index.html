@@ -44,15 +44,34 @@ a.bk{color:var(--tq);cursor:pointer}#toast{position:fixed;left:50%;transform:tra
 <header><div class="bar"><div class="logo">3D <b>SPACE</b></div><nav id="nav"></nav></div></header>
 <main id="app"><p class="mu">Завантаження…</p></main>
 <div id="m"></div><div id="toast"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-/* ===== НАЛАШТУВАННЯ: вставте дані зі свого проєкту Supabase (Project Settings → API) ===== */
-const CFG={url:'https://YOUR-PROJECT.supabase.co',key:'YOUR-ANON-PUBLIC-KEY'};
-/* ======================================================================================== */
-const DOMAIN='@3dspace.app';
+/* ---------- зв’язок із сервером (api.php) ---------- */
+const API='api.php';
+async function api(b){
+ try{
+  const r=await fetch(API,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'3dspace'},body:JSON.stringify(b)});
+  const j=await r.json().catch(()=>null);
+  if(!j)return{data:null,error:{message:'Сервер відповів некоректно (перевірте, що на хостингу працює PHP і файл api.php завантажено)'}};
+  return j.error?{data:null,error:{message:j.error}}:{data:j.data===undefined?null:j.data,error:null};
+ }catch(e){return{data:null,error:{message:'Немає зв’язку з сервером'}}}
+}
+function qb(t){const s={a:'select',t,f:[]};
+ const b={
+  select(){if(s.a!='select')s.ret=true;return b},
+  insert(d){s.a='insert';s.d=d;return b},
+  update(d){s.a='update';s.d=d;return b},
+  delete(){s.a='delete';return b},
+  eq(c,v){s.f.push([c,'eq',v]);return b},
+  in(c,v){s.f.push([c,'in',v]);return b},
+  range(x,y){s.r=[x,y];return b},
+  maybeSingle(){s.one=true;return b},
+  then(ok,no){return api(s).then(r=>{if(s.one&&!r.error)r.data=(r.data&&r.data[0])||null;return r}).then(ok,no)}
+ };return b}
+const sb={from:qb,rpc:(fn)=>api({a:'rpc',fn})};
+const fu=(p,n)=>API+'?f='+encodeURIComponent(p)+(n?'&dl='+encodeURIComponent(n):'');
 const $=s=>document.querySelector(s);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let sb,U,admin=false,V={t:'home'},FM,AK;
+let U,admin=false,V={t:'home'},FM,AK;
 const S={courses:[],groups:[],enr:[],lessons:[],sched:[],sg:[],res:[],prog:[],prof:[],acc:[],rg:[],tot:{}};
 const by=(a,id)=>a.find(x=>x.id==id)||{};
 const ct=id=>by(S.courses,id).title||'—',gn=id=>by(S.groups,id).name||'—',gl=id=>by(S.groups,id).id?ct(by(S.groups,id).course_id)+' · '+gn(id):'—';
@@ -75,15 +94,17 @@ const bar=p=>`<div class="pb"><i style="width:${p}%;background:${col(p)}"></i></
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',4500)}
 const q=async p=>{const r=await p;if(r.error)throw new Error(r.error.message);return r.data};
 async function W(f){try{await f()}catch(e){toast((e&&e.message)||'Помилка')}}
-async function adm(b){const r=await sb.functions.invoke('admin-users',{body:b});if(r.error)throw new Error('Помилка сервера (перевірте функцію admin-users)');if(r.data&&r.data.error)throw new Error(r.data.error);return r.data}
+async function adm(b){const r=await api(Object.assign({a:'admin'},b));if(r.error)throw new Error(r.error.message);return r.data}
 function go(t,o){V=Object.assign({t},o||{});render();scrollTo(0,0)}
 /* ---------- старт і вхід ---------- */
 async function init(){
- if(CFG.url.includes('YOUR-PROJECT')){$('#app').innerHTML='<div class="card"><h1>Потрібне налаштування</h1><p class="mu">Вставте URL та ключ Supabase у блок CFG на початку файлу index.html (див. README).</p></div>';return}
- sb=supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}});
- const {data}=await sb.auth.getSession();
- if(data.session)await boot();else loginView();
+ const r=await api({a:'me'});
+ if(r.error){$('#app').innerHTML='<div class="card"><h1>Сервер недоступний</h1><p class="mu">'+E(r.error.message)+'</p></div>';return}
+ if(r.data.needsSetup||location.hash=='#setup')return setupView(r.data.needsSetup);
+ if(r.data.user)await boot();else loginView();
 }
+function setupView(first){$('#nav').innerHTML='';$('#app').innerHTML=`<div class="auth card"><h1>${first?'Перший запуск':'Скидання пароля адміністратора'}</h1><p class="mu">${first?'Створіть обліковий запис адміністратора.':'Вкажіть логін адміністратора та новий пароль.'} Код встановлення задано у файлі config.php (setup_key).</p><label>Код встановлення</label><input id="sk" type="password" autocomplete="off"><label>Логін адміністратора</label><input id="lg" value="admin" autocomplete="username"><label>Пароль (від 8 символів)</label><input id="pw" type="password" autocomplete="new-password" onkeydown="if(event.key=='Enter')doSetup()"><p id="er" class="mu" style="color:#f87171"></p><button class="pri" style="width:100%" onclick="doSetup()">${first?'Створити адміністратора':'Змінити пароль'}</button></div>`}
+async function doSetup(){const er=m=>{$('#er').textContent=m};const r=await api({a:'setup',key:$('#sk').value,login:$('#lg').value.trim().toLowerCase(),password:$('#pw').value});if(r.error)return er(r.error.message);location.hash='';await boot()}
 let REG=false;
 function loginView(){$('#nav').innerHTML='';$('#app').innerHTML=`<div class="auth card"><h1>${REG?'Реєстрація':'Вхід'}</h1><p class="mu">${REG?'Після реєстрації адміністратор підтвердить ваш акаунт і зарахує вас до групи.':'Увійдіть зі своїм логіном і паролем.'}</p>${REG?'<label>Прізвище та ім’я</label><input id="fn" autocomplete="name">':''}<label>Логін</label><input id="lg" autocomplete="username"><label>Пароль</label><input id="pw" type="password" autocomplete="${REG?'new-password':'current-password'}" onkeydown="if(event.key=='Enter')doLogin()"><p id="er" class="mu" style="color:#f87171"></p><button class="pri" style="width:100%" onclick="doLogin()">${REG?'Зареєструватися':'Увійти'}</button><p class="mu" style="text-align:center"><a class="bk" onclick="REG=!REG;loginView()">${REG?'Уже є акаунт? Увійти':'Немає акаунта? Зареєструватися'}</a></p></div>`}
 async function doLogin(){
@@ -92,24 +113,21 @@ async function doLogin(){
   if(!fn)return er('Вкажіть прізвище та ім’я');
   if(!/^[a-z0-9._-]{3,30}$/.test(l))return er('Логін: 3–30 символів a-z, 0-9, . _ -');
   if(p.length<6)return er('Пароль щонайменше 6 символів');
-  const r=await sb.auth.signUp({email:l+DOMAIN,password:p,options:{data:{full_name:fn}}});
-  if(r.error)return er(/regist|exist/i.test(r.error.message)?'Такий логін уже зайнятий':'Не вдалося зареєструватися: '+r.error.message);
-  if(!r.data.session)return er('Акаунт створено, але автоматичний вхід вимкнено (у Supabase вимкніть Confirm email)');
+  const r=await api({a:'signup',login:l,password:p,full_name:fn});
+  if(r.error)return er(r.error.message);
  }else{
-  const r=await sb.auth.signInWithPassword({email:l+DOMAIN,password:p});
-  if(r.error)return er('Невірний логін або пароль');
+  const r=await api({a:'login',login:l,password:p});
+  if(r.error)return er(r.error.message);
  }
  await boot();
 }
 async function boot(){
- const r=await sb.auth.getUser();if(!r.data.user){loginView();return}
- const p=await sb.from('profiles').select('*').eq('id',r.data.user.id).maybeSingle();
- if(!p.data){$('#app').innerHTML='<div class="card"><h1>Профіль не знайдено</h1><p class="mu">Зверніться до адміністратора.</p><button onclick="out()">Вийти</button></div>';return}
- U=p.data;admin=U.role=='admin';
+ const r=await api({a:'me'});const p=r.data&&r.data.user;if(!p){loginView();return}
+ U=p;admin=U.role=='admin';
  if(U.status!='active'){$('#app').innerHTML=`<div class="card"><h1>${U.status=='pending'?'Очікуйте підтвердження':'Доступ закрито'}</h1><p class="mu">${U.status=='pending'?'Акаунт створено. Адміністратор має підтвердити його та зарахувати вас до групи — після цього зайдіть знову.':'Ваш обліковий запис '+(U.status=='paused'?'призупинено':'заблоковано')+'. Зверніться до адміністратора.'}</p><button onclick="out()">Вийти</button></div>`;return}
  sb.rpc('touch');await load();
 }
-async function out(){await sb.auth.signOut();U=null;loginView()}
+async function out(){await api({a:'logout'});U=null;loginView()}
 async function T(t){let a=[],i=0;for(;;){const r=await sb.from(t).select('*').range(i,i+999);const d=r.data||[];a=a.concat(d);if(d.length<1000)return a;i+=1000}}
 async function load(){
  const z=Promise.resolve([]);
@@ -124,9 +142,11 @@ function render(){
  $('#nav').innerHTML=T.map(t=>`<button class="${t[0]==act?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('')+`<button onclick="out()">Вийти (${E(U.login)})</button>`;
  $('#app').innerHTML=admin?AD():ST();hy();
 }
-async function hy(){for(const e of document.querySelectorAll('[data-p]')){const r=await sb.storage.from('files').createSignedUrl(e.dataset.p,3600);if(r.data)e.src=r.data.signedUrl}}
-async function dlF(p,n){const r=await sb.storage.from('files').createSignedUrl(p,60,{download:n||true});if(r.data)window.open(r.data.signedUrl,'_blank');else toast('Файл недоступний')}
-async function up(f){const p=crypto.randomUUID()+'-'+f.name.replace(/[^\w.-]/g,'_');await q(sb.storage.from('files').upload(p,f));return{p,n:f.name,s:f.size}}
+function hy(){document.querySelectorAll('[data-p]').forEach(e=>{e.src=fu(e.dataset.p)})}
+function dlF(p,n){const a=document.createElement('a');a.href=fu(p,n||'file');a.download=n||'';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+async function up(f){const fd=new FormData();fd.append('a','upload');fd.append('file',f);
+ let j;try{const r=await fetch(API,{method:'POST',credentials:'same-origin',headers:{'X-Requested-With':'3dspace'},body:fd});j=await r.json()}catch(e){throw new Error('Не вдалося завантажити файл (можливо, він завеликий для хостингу)')}
+ if(j.error)throw new Error(j.error);return j.data}
 /* ---------- модальні вікна й форми ---------- */
 function showM(h){$('#m').innerHTML=`<div class="ov" onclick="if(event.target==this)cl()"><div class="mod">${h}</div></div>`}
 function cl(){$('#m').innerHTML=''}
