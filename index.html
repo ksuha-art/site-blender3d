@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D SPACE</title>
+<style>
+:root{--bg:#0B1220;--cd:#131F33;--b2:#172B46;--ac:#2563EB;--tq:#22D3EE;--tx:#F8FAFC;--mu:#94A3B8;--ok:#22C55E;--bd:#243653;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;background:var(--cd);border-bottom:1px solid var(--bd);z-index:5}
+.bar{max-width:1100px;margin:auto;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;letter-spacing:.5px}.logo b{color:var(--tq)}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}nav button.on{background:var(--ac);border-color:var(--ac)}
+main{max-width:1100px;margin:auto;padding:20px 16px 70px}
+button,select,input,textarea{font:inherit;color:var(--tx)}
+button{background:var(--b2);border:1px solid var(--bd);padding:7px 13px;border-radius:10px;cursor:pointer;transition:.15s}
+button:hover{border-color:var(--tq)}.pri{background:var(--ac);border-color:var(--ac);font-weight:600}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:9px 11px}
+textarea{min-height:90px}input[type=checkbox]{width:auto}
+h1{font-size:26px;margin:0}h2{font-size:19px;margin:24px 0 10px}h3{margin:0 0 4px}
+.mu{color:var(--mu);font-size:14px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:16px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.card.k{cursor:pointer}.card.k:hover{border-color:var(--tq)}.big{font-size:30px;font-weight:800;color:var(--tq)}
+.tag{display:inline-block;font-size:12px;padding:2px 9px;border-radius:20px;background:var(--b2);border:1px solid var(--bd);margin:2px 4px 2px 0}
+.pb{height:8px;background:var(--b2);border-radius:6px;overflow:hidden}.pb i{display:block;height:100%;transition:width .5s}
+.les{display:flex;gap:10px;align-items:center;background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:8px;flex-wrap:wrap}
+.les .fl{flex:1;min-width:150px}.num{width:34px;height:34px;border-radius:50%;background:var(--b2);display:grid;place-items:center;font-weight:700;flex:none}
+.dn .num{background:var(--ok);color:#052e16}
+label{display:block;margin:10px 0 4px;font-size:14px;color:var(--mu)}label.ck{display:flex;gap:8px;color:var(--tx);margin:4px 0}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--bd)}th{color:var(--mu);font-weight:500;font-size:14px}
+#m .ov{position:fixed;inset:0;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:16px;z-index:20}
+.mod{background:var(--cd);border:1px solid var(--bd);border-radius:16px;padding:18px;width:min(560px,100%);max-height:88vh;overflow:auto}
+.blk{border-left:3px solid var(--tq);padding:4px 0 4px 14px;margin:22px 0}.blk small{color:var(--tq);letter-spacing:1px}
+.pre{white-space:pre-wrap}video{width:100%;border-radius:12px;background:#000}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.gal img,.pv{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;cursor:zoom-in}
+.pv{display:grid;place-items:center;background:var(--b2);font-size:34px;cursor:default}
+.warn{background:#1e3a5f;border:1px solid var(--ac);border-radius:12px;padding:10px 14px;margin:12px 0}
+a.bk{color:var(--tq);cursor:pointer}#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:#7f1d1d;padding:10px 16px;border-radius:10px;z-index:30;display:none;max-width:90%}
+.auth{max-width:380px;margin:40px auto}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="logo">3D <b>SPACE</b></div><nav id="nav"></nav></div></header>
+<main id="app"><p class="mu">Завантаження…</p></main>
+<div id="m"></div><div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+/* ===== НАЛАШТУВАННЯ: вставте дані зі свого проєкту Supabase (Project Settings → API) ===== */
+const CFG={url:'https://YOUR-PROJECT.supabase.co',key:'YOUR-ANON-PUBLIC-KEY'};
+/* ======================================================================================== */
+const DOMAIN='@3dspace.app';
+const $=s=>document.querySelector(s);
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sb,U,admin=false,V={t:'home'},FM,AK;
+const S={courses:[],groups:[],enr:[],lessons:[],sched:[],sg:[],res:[],prog:[],prof:[],acc:[],rg:[],tot:{}};
+const by=(a,id)=>a.find(x=>x.id==id)||{};
+const ct=id=>by(S.courses,id).title||'—',gn=id=>by(S.groups,id).name||'—',gl=id=>by(S.groups,id).id?ct(by(S.groups,id).course_id)+' · '+gn(id):'—';
+const nm=id=>by(S.prof,id).full_name||by(S.prof,id).login||'Без імені';
+const url=u=>/^https:\/\//.test(u||'')?u:'';
+const fdt=s=>s?new Date(s).toLocaleString('uk-UA',{dateStyle:'medium',timeStyle:'short'}):'';
+const fd=t=>t?new Date(t).toLocaleDateString('uk-UA'):'—';
+const sz=b=>b>1048576?(b/1048576).toFixed(1)+' МБ':Math.ceil((b||0)/1024)+' КБ';
+const loc=s=>{if(!s)return'';const d=new Date(s);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+const LS=c=>S.lessons.filter(l=>l.course_id==c).sort((a,b)=>a.n-b.n);
+const STU=()=>S.prof.filter(p=>p.role=='student');
+const EN=sid=>S.enr.filter(e=>e.student_id==sid);
+const GS=g=>S.enr.filter(e=>e.group_id==g).map(e=>e.student_id);
+const total=c=>admin?LS(c).length:(S.tot[c]||0);
+const done=(sid,c)=>S.prog.filter(p=>p.student_id==sid&&by(S.lessons,p.lesson_id).course_id==c).length;
+const pc=(sid,c)=>{const t=total(c);return t?Math.min(100,Math.round(done(sid,c)*100/t)):0};
+const last=sid=>{const t=S.prog.filter(p=>p.student_id==sid).map(p=>p.completed_at).concat(by(S.prof,sid).last_seen||[]).sort().pop();return t};
+const col=p=>p>=70?'var(--ok)':p>=35?'var(--ac)':p>0?'#f59e0b':'#64748b';
+const bar=p=>`<div class="pb"><i style="width:${p}%;background:${col(p)}"></i></div>`;
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',4500)}
+const q=async p=>{const r=await p;if(r.error)throw new Error(r.error.message);return r.data};
+async function W(f){try{await f()}catch(e){toast((e&&e.message)||'Помилка')}}
+async function adm(b){const r=await sb.functions.invoke('admin-users',{body:b});if(r.error)throw new Error('Помилка сервера (перевірте функцію admin-users)');if(r.data&&r.data.error)throw new Error(r.data.error);return r.data}
+function go(t,o){V=Object.assign({t},o||{});render();scrollTo(0,0)}
+/* ---------- старт і вхід ---------- */
+async function init(){
+ if(CFG.url.includes('YOUR-PROJECT')){$('#app').innerHTML='<div class="card"><h1>Потрібне налаштування</h1><p class="mu">Вставте URL та ключ Supabase у блок CFG на початку файлу index.html (див. README).</p></div>';return}
+ sb=supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}});
+ const {data}=await sb.auth.getSession();
+ if(data.session)await boot();else loginView();
+}
+let REG=false;
+function loginView(){$('#nav').innerHTML='';$('#app').innerHTML=`<div class="auth card"><h1>${REG?'Реєстрація':'Вхід'}</h1><p class="mu">${REG?'Після реєстрації адміністратор підтвердить ваш акаунт і зарахує вас до групи.':'Увійдіть зі своїм логіном і паролем.'}</p>${REG?'<label>Прізвище та ім’я</label><input id="fn" autocomplete="name">':''}<label>Логін</label><input id="lg" autocomplete="username"><label>Пароль</label><input id="pw" type="password" autocomplete="${REG?'new-password':'current-password'}" onkeydown="if(event.key=='Enter')doLogin()"><p id="er" class="mu" style="color:#f87171"></p><button class="pri" style="width:100%" onclick="doLogin()">${REG?'Зареєструватися':'Увійти'}</button><p class="mu" style="text-align:center"><a class="bk" onclick="REG=!REG;loginView()">${REG?'Уже є акаунт? Увійти':'Немає акаунта? Зареєструватися'}</a></p></div>`}
+async function doLogin(){
+ const l=$('#lg').value.trim().toLowerCase(),p=$('#pw').value,er=m=>{$('#er').textContent=m};
+ if(REG){const fn=$('#fn').value.trim();
+  if(!fn)return er('Вкажіть прізвище та ім’я');
+  if(!/^[a-z0-9._-]{3,30}$/.test(l))return er('Логін: 3–30 символів a-z, 0-9, . _ -');
+  if(p.length<6)return er('Пароль щонайменше 6 символів');
+  const r=await sb.auth.signUp({email:l+DOMAIN,password:p,options:{data:{full_name:fn}}});
+  if(r.error)return er(/regist|exist/i.test(r.error.message)?'Такий логін уже зайнятий':'Не вдалося зареєструватися: '+r.error.message);
+  if(!r.data.session)return er('Акаунт створено, але автоматичний вхід вимкнено (у Supabase вимкніть Confirm email)');
+ }else{
+  const r=await sb.auth.signInWithPassword({email:l+DOMAIN,password:p});
+  if(r.error)return er('Невірний логін або пароль');
+ }
+ await boot();
+}
+async function boot(){
+ const r=await sb.auth.getUser();if(!r.data.user){loginView();return}
+ const p=await sb.from('profiles').select('*').eq('id',r.data.user.id).maybeSingle();
+ if(!p.data){$('#app').innerHTML='<div class="card"><h1>Профіль не знайдено</h1><p class="mu">Зверніться до адміністратора.</p><button onclick="out()">Вийти</button></div>';return}
+ U=p.data;admin=U.role=='admin';
+ if(U.status!='active'){$('#app').innerHTML=`<div class="card"><h1>${U.status=='pending'?'Очікуйте підтвердження':'Доступ закрито'}</h1><p class="mu">${U.status=='pending'?'Акаунт створено. Адміністратор має підтвердити його та зарахувати вас до групи — після цього зайдіть знову.':'Ваш обліковий запис '+(U.status=='paused'?'призупинено':'заблоковано')+'. Зверніться до адміністратора.'}</p><button onclick="out()">Вийти</button></div>`;return}
+ sb.rpc('touch');await load();
+}
+async function out(){await sb.auth.signOut();U=null;loginView()}
+async function T(t){let a=[],i=0;for(;;){const r=await sb.from(t).select('*').range(i,i+999);const d=r.data||[];a=a.concat(d);if(d.length<1000)return a;i+=1000}}
+async function load(){
+ const z=Promise.resolve([]);
+ const [courses,groups,enr,lessons,sched,sg,res,prog,prof,acc,rg]=await Promise.all([T('courses'),T('groups'),T('enrollments'),T('lessons'),T('schedule'),T('schedule_groups'),T('resources'),T('progress'),T('profiles'),admin?T('lesson_access'):z,admin?T('resource_groups'):z]);
+ Object.assign(S,{courses:courses.sort((a,b)=>a.n-b.n),groups,enr,lessons,sched,sg,res,prog,prof,acc,rg});
+ if(!admin){const r=await sb.rpc('my_totals');S.tot={};(r.data||[]).forEach(x=>S.tot[x.course_id]=+x.total)}
+ render();
+}
+function render(){
+ const T=admin?[['home','Головна'],['courses','Курси'],['groups','Групи'],['students','Учні'],['sched','Розклад'],['lib','Ресурси'],['prog','Прогрес']]:[['home','Кабінет'],['sched','Розклад занять'],['lib','Бібліотека']];
+ const act=V.t=='course'?'courses':V.t=='lessons'||V.t=='lesson'?'home':V.t=='stu'?'prog':V.t;
+ $('#nav').innerHTML=T.map(t=>`<button class="${t[0]==act?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('')+`<button onclick="out()">Вийти (${E(U.login)})</button>`;
+ $('#app').innerHTML=admin?AD():ST();hy();
+}
+async function hy(){for(const e of document.querySelectorAll('[data-p]')){const r=await sb.storage.from('files').createSignedUrl(e.dataset.p,3600);if(r.data)e.src=r.data.signedUrl}}
+async function dlF(p,n){const r=await sb.storage.from('files').createSignedUrl(p,60,{download:n||true});if(r.data)window.open(r.data.signedUrl,'_blank');else toast('Файл недоступний')}
+async function up(f){const p=crypto.randomUUID()+'-'+f.name.replace(/[^\w.-]/g,'_');await q(sb.storage.from('files').upload(p,f));return{p,n:f.name,s:f.size}}
+/* ---------- модальні вікна й форми ---------- */
+function showM(h){$('#m').innerHTML=`<div class="ov" onclick="if(event.target==this)cl()"><div class="mod">${h}</div></div>`}
+function cl(){$('#m').innerHTML=''}
+function ask(msg,fn){AK=fn;showM(`<h3>${E(msg)}</h3><div class="row"><button class="pri" onclick="W(async()=>{await AK();await load()});cl()">Так</button><button onclick="cl()">Ні</button></div>`)}
+function form(title,F,d,save){d=d||{};FM={F,save};
+ showM(`<h3>${E(title)}</h3>`+F.map(f=>{const v=d[f.k];let i;
+  if(f.t=='area')i=`<textarea name="${f.k}">${E(v)}</textarea>`;
+  else if(f.t=='sel')i=`<select name="${f.k}">${f.o.map(o=>`<option value="${E(o[0])}" ${o[0]==v?'selected':''}>${E(o[1])}</option>`).join('')}</select>`;
+  else if(f.t=='chk')i=f.o.map(o=>`<label class="ck"><input type="checkbox" name="${f.k}" value="${E(o[0])}" ${(v||[]).includes(o[0])?'checked':''}>${E(o[1])}</label>`).join('')||'<span class="mu">Немає варіантів</span>';
+  else if(f.t=='bool')i=`<label class="ck"><input type="checkbox" name="${f.k}" ${v?'checked':''}> Так</label>`;
+  else if(f.t=='file')i=`<input type="file" name="${f.k}" ${f.m?'multiple':''} ${f.a?`accept="${f.a}"`:''}>${v&&v.length?'<div class="mu">Файл уже є; новий вибір замінить його</div>':''}`;
+  else i=`<input type="${f.t||'text'}" name="${f.k}" value="${E(v)}">`;
+  return `<label>${f.l}</label>${i}`}).join('')+`<div class="row"><button class="pri" id="fs" onclick="fsub()">Зберегти</button><button onclick="cl()">Скасувати</button></div>`)}
+async function fsub(){const M=$('#m'),o={};$('#fs').disabled=true;
+ try{for(const f of FM.F){const el=[...M.querySelectorAll('[name="'+f.k+'"]')];
+   if(f.t=='chk')o[f.k]=el.filter(x=>x.checked).map(x=>x.value);
+   else if(f.t=='bool')o[f.k]=el[0].checked;
+   else if(f.t=='file'){const fl=[...el[0].files];if(fl.length){o[f.k]=[];for(const x of fl)o[f.k].push(await up(x))}}
+   else o[f.k]=el[0].value}
+  await FM.save(o);cl();await load();
+ }catch(e){$('#fs')&&($('#fs').disabled=false);toast((e&&e.message)||'Помилка')}}
+function del(t,id){ask('Видалити? Дію не можна скасувати.',()=>q(sb.from(t).delete().eq('id',id)))}
+const tt=(t,id,o)=>q(sb.from(t).update(o).eq('id',id));
+/* ---------- адміністратор ---------- */
+function AD(){return({home:aHome,courses:aCourses,course:aCourse,groups:aGroups,students:aStudents,sched:aSched,lib,prog:aProg,stu:aStu}[V.t]||aHome)()}
+function aHome(){const now=new Date(),up=S.sched.filter(x=>!x.cancelled&&new Date(x.starts_at)>=now).sort((a,b)=>a.starts_at<b.starts_at?-1:1),dn=S.sched.filter(x=>!x.cancelled&&new Date(x.starts_at)<now).length;
+ const ps=STU().flatMap(s=>EN(s.id).map(e=>pc(s.id,e.course_id))),avg=ps.length?Math.round(ps.reduce((a,b)=>a+b,0)/ps.length):0;
+ const ol=S.lessons.filter(l=>by(S.courses,l.course_id).is_open&&(l.open_all||S.acc.some(a=>a.lesson_id==l.id))).length;
+ const st=[['Курсів',S.courses.length],['Груп',S.groups.length],['Учнів',STU().length],['Активних учнів',STU().filter(s=>s.status=='active').length],['Очікують підтвердження',STU().filter(s=>s.status=='pending').length],['Проведено занять',dn],['Відкритих уроків',ol],['Середній прогрес',avg+'%']];
+ return `<h1>Головна панель</h1><div class="grid" style="margin-top:14px">${st.map(x=>`<div class="card"><div class="mu">${x[0]}</div><div class="big">${x[1]}</div></div>`).join('')}</div><h2>Найближчі заняття</h2>`+(up.slice(0,5).map(x=>`<div class="les"><div class="fl"><b>${E(x.title)}</b><div class="mu">${fdt(x.starts_at)} · ${S.sg.filter(g=>g.schedule_id==x.id).map(g=>E(gl(g.group_id))).join(', ')}</div></div></div>`).join('')||'<p class="mu">Немає запланованих занять</p>')}
+function aCourses(){return `<h1>Курси</h1><div class="grid" style="margin-top:14px">`+S.courses.map(c=>`<div class="card k" onclick="go('course',{id:'${c.id}'})"><h3>${E(c.title)}</h3><div class="mu">${E(c.description||'Без опису')}</div><div class="row"><span class="tag">${c.is_open?'Відкрито':'Закрито'}</span>${c.archived?'<span class="tag">Архів</span>':''}<span class="tag">${LS(c.id).length} уроків</span><span class="tag">${S.groups.filter(g=>g.course_id==c.id).length} груп</span></div></div>`).join('')+'</div>'}
+const acc=l=>{const a=S.acc.filter(x=>x.lesson_id==l.id);return l.open_all?'Відкрито всім учням курсу':a.length?`Груп: ${a.filter(x=>x.group_id).length}, учнів: ${a.filter(x=>x.student_id).length}`:'Закрито'};
+function aCourse(){const c=by(S.courses,V.id),L=LS(c.id);
+ return `<a class="bk" onclick="go('courses')">← Курси</a><div class="row"><h1>${E(c.title)}</h1><span class="tag">${c.is_open?'Курс відкрито':'Курс закрито'}</span></div><p class="mu">${E(c.description)}</p>
+ <div class="row"><button onclick="editC('${c.id}')">Редагувати курс</button><button class="pri" onclick="editL('${c.id}')">+ Урок</button><button onclick="allL('${c.id}',1)">Відкрити всі уроки</button><button onclick="allL('${c.id}',0)">Закрити всі</button></div><h2>Уроки (${L.length})</h2>`+(L.map(l=>`<div class="les"><div class="num">${l.n}</div><div class="fl"><b>${E(l.title)}</b><div class="mu">${acc(l)}</div></div><button onclick="accL('${l.id}')">Доступ</button><button onclick="editL('${c.id}','${l.id}')">Ред.</button><button onclick="del('lessons','${l.id}')">✕</button></div>`).join('')||'<p class="mu">Уроків ще немає</p>')}
+function editC(id){const c=by(S.courses,id);form('Курс',[{k:'title',l:'Назва'},{k:'description',l:'Опис',t:'area'},{k:'cv',l:'Обкладинка',t:'file',a:'image/*'},{k:'is_open',l:'Курс відкрито для учнів',t:'bool'},{k:'archived',l:'Архівний курс',t:'bool'}],c,o=>{const d={title:o.title,description:o.description,is_open:o.is_open,archived:o.archived};if(o.cv)d.cover_path=o.cv[0].p;return tt('courses',id,d)})}
+function editL(c,id){const old=id?by(S.lessons,id):{n:LS(c).length+1};
+ form(id?'Редагувати урок':'Новий урок',[{k:'n',l:'Номер',t:'number'},{k:'title',l:'Назва уроку'},{k:'description',l:'Короткий опис',t:'area'},{k:'goal',l:'Мета',t:'area'},{k:'tools',l:'Інструменти Blender'},{k:'materials',l:'Матеріали до уроку (текст, гарячі клавіші, налаштування)',t:'area'},{k:'video_short',l:'Короткий відеоогляд — посилання (https://…)'},{k:'vsf',l:'…або файл відео',t:'file',a:'video/*'},{k:'video_main',l:'Відеоурок — посилання (YouTube чи інший хостинг)'},{k:'vmf',l:'…або файл відео',t:'file',a:'video/*'},{k:'task',l:'Практичне завдання',t:'area'},{k:'rf',l:'Референси (зображення)',t:'file',m:1,a:'image/*'},{k:'extra',l:'Додаткові ресурси / посилання',t:'area'}],old,o=>{
+  const d={course_id:c,n:+o.n||1,title:o.title,description:o.description,goal:o.goal,tools:o.tools,materials:o.materials,video_short:o.video_short||null,video_main:o.video_main||null,task:o.task,extra:o.extra};
+  if(o.vsf)d.video_short_path=o.vsf[0].p;if(o.vmf)d.video_main_path=o.vmf[0].p;if(o.rf)d.refs=o.rf.map(x=>x.p);
+  return id?tt('lessons',id,d):q(sb.from('lessons').insert(d))})}
+function accL(id){const l=by(S.lessons,id),a=S.acc.filter(x=>x.lesson_id==id);
+ form('Доступ до уроку «'+l.title+'»',[{k:'all',l:'Відкрито всім учням курсу',t:'bool'},{k:'gs',l:'Відкрити групам',t:'chk',o:S.groups.filter(g=>g.course_id==l.course_id).map(g=>[g.id,g.name])},{k:'us',l:'Відкрити окремим учням',t:'chk',o:STU().filter(s=>EN(s.id).some(e=>e.course_id==l.course_id)).map(s=>[s.id,nm(s.id)])}],{all:l.open_all,gs:a.filter(x=>x.group_id).map(x=>x.group_id),us:a.filter(x=>x.student_id).map(x=>x.student_id)},async o=>{
+  await tt('lessons',id,{open_all:o.all});await q(sb.from('lesson_access').delete().eq('lesson_id',id));
+  const r=[...o.gs.map(g=>({lesson_id:id,group_id:g})),...o.us.map(s=>({lesson_id:id,student_id:s}))];if(r.length)await q(sb.from('lesson_access').insert(r))})}
+function allL(c,v){W(async()=>{const ids=LS(c).map(l=>l.id);if(!ids.length)return;await q(sb.from('lessons').update({open_all:!!v}).in('id',ids));if(!v)await q(sb.from('lesson_access').delete().in('lesson_id',ids));await load()})}
+function aGroups(){return `<div class="row"><h1>Навчальні групи</h1><button class="pri" onclick="editG()">+ Група</button></div><div class="tw"><table><tr><th>Група</th><th>Курс</th><th>Учнів</th><th>Початок</th><th></th></tr>`+S.groups.map(g=>`<tr><td><b>${E(g.name)}</b>${g.archived?' <span class="tag">архів</span>':''}</td><td>${E(ct(g.course_id))}</td><td>${GS(g.id).length}</td><td>${fd(g.start_date)}</td><td><button onclick="go('students',{fg:'${g.id}'})">Учні</button> <button onclick="go('prog',{c:'${g.course_id}',g:'${g.id}'})">Прогрес</button> <button onclick="editG('${g.id}')">Ред.</button> <button onclick="del('groups','${g.id}')">✕</button></td></tr>`).join('')+'</table></div>'}
+function editG(id){const g=id?by(S.groups,id):{};form('Група',[{k:'name',l:'Назва групи (напр. 1А)'},{k:'course_id',l:'Курс',t:'sel',o:S.courses.map(c=>[c.id,c.title])},{k:'start_date',l:'Дата початку навчання',t:'date'},{k:'telegram_url',l:'Telegram-група (https://t.me/…)'},{k:'zoom_url',l:'Zoom за замовчуванням (https://…)'},{k:'archived',l:'Архівна група',t:'bool'}],g,o=>{o.start_date=o.start_date||null;return id?tt('groups',id,o):q(sb.from('groups').insert(o))})}
+function aStudents(){return `<div class="row"><h1>Учні</h1><button class="pri" onclick="addSt()">+ Додати учня</button></div>${STU().some(s=>s.status=='pending')?`<div class="warn">Нових реєстрацій, що очікують підтвердження: ${STU().filter(s=>s.status=='pending').length}. Змініть статус на «Активний» і зарахуйте учня до групи («Групи / пароль»).</div>`:''}<div class="row"><input placeholder="Пошук за прізвищем" style="max-width:240px" value="${E(V.q||'')}" oninput="V.q=this.value;$('#tb').innerHTML=sRows()"><select style="max-width:200px" onchange="V.fc=this.value;$('#tb').innerHTML=sRows()"><option value="">Усі курси</option>${S.courses.map(c=>`<option value="${c.id}" ${V.fc==c.id?'selected':''}>${E(c.title)}</option>`).join('')}</select><select style="max-width:220px" onchange="V.fg=this.value;$('#tb').innerHTML=sRows()"><option value="">Усі групи</option>${S.groups.map(g=>`<option value="${g.id}" ${V.fg==g.id?'selected':''}>${E(gl(g.id))}</option>`).join('')}</select></div><div class="tw"><table><tr><th>Учень</th><th>Логін</th><th>Курси та групи</th><th>Статус</th><th></th></tr><tbody id="tb">${sRows()}</tbody></table></div>`}
+function sRows(){const k=(V.q||'').toLowerCase();
+ return STU().filter(s=>nm(s.id).toLowerCase().includes(k)&&(!V.fc||EN(s.id).some(e=>e.course_id==V.fc))&&(!V.fg||EN(s.id).some(e=>e.group_id==V.fg))).sort((a,b)=>(a.status=='pending'?0:1)-(b.status=='pending'?0:1)||(nm(a.id)<nm(b.id)?-1:1)).map(s=>`<tr><td><b>${E(nm(s.id))}</b></td><td>${E(s.login)}</td><td>${EN(s.id).map(e=>`<span class="tag">${E(gl(e.group_id))}</span>`).join('')||'<span class="mu">не зараховано</span>'}</td><td><select onchange="setSt('${s.id}',this.value)">${[['pending','Очікує підтвердження'],['active','Активний'],['paused','Призупинено'],['blocked','Заблоковано']].map(o=>`<option value="${o[0]}" ${s.status==o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></td><td><button onclick="stEdit('${s.id}')">Групи / пароль</button> <button onclick="delSt('${s.id}')">✕</button></td></tr>`).join('')}
+function setSt(id,v){W(async()=>{await adm({action:'status',id,status:v});await load()})}
+function delSt(id){ask('Видалити обліковий запис учня разом з його прогресом?',()=>adm({action:'delete',id}))}
+function addSt(){form('Новий учень',[{k:'full_name',l:'Прізвище та ім’я'},{k:'login',l:'Логін (a-z, 0-9, . _ -)'},{k:'password',l:'Пароль (від 6 символів)'},{k:'g',l:'Група (можна призначити пізніше)',t:'sel',o:[['','— без групи —'],...S.groups.filter(g=>!g.archived).map(g=>[g.id,gl(g.id)])]}],{},async o=>{
+  const r=await adm({action:'create',login:o.login,password:o.password,full_name:o.full_name});
+  if(o.g)await q(sb.from('enrollments').insert({student_id:r.id,group_id:o.g,course_id:by(S.groups,o.g).course_id}))})}
+function stEdit(id){const s=by(S.prof,id);
+ showM(`<h3>${E(nm(id))} <span class="mu">(${E(s.login)})</span></h3><label>Зарахування</label>`+(EN(id).map(e=>`<div class="les"><div class="fl">${E(gl(e.group_id))}</div><button onclick="rmEn('${e.id}','${id}')">✕</button></div>`).join('')||'<p class="mu">Поки немає</p>')+`<label>Додати до групи</label><select id="ng">${S.groups.filter(g=>!g.archived).map(g=>`<option value="${g.id}">${E(gl(g.id))}</option>`).join('')}</select><div class="row"><button class="pri" onclick="addEn('${id}')">Зарахувати</button></div><label>Новий пароль (скидання)</label><input id="np" type="text" placeholder="від 6 символів"><div class="row"><button onclick="rsPw('${id}')">Скинути пароль</button><button onclick="cl()">Закрити</button></div><p class="mu">Щоб перемістити учня, додайте нову групу й видаліть стару.</p>`)}
+function addEn(id){const g=$('#ng').value;if(!g||EN(id).some(e=>e.group_id==g))return;W(async()=>{await q(sb.from('enrollments').insert({student_id:id,group_id:g,course_id:by(S.groups,g).course_id}));await load();stEdit(id)})}
+function rmEn(eid,sid){W(async()=>{await q(sb.from('enrollments').delete().eq('id',eid));await load();stEdit(sid)})}
+function rsPw(id){W(async()=>{await adm({action:'reset',id,password:$('#np').value});toast('Пароль змінено');$('#np').value=''})}
+function aSched(){return `<div class="row"><h1>Розклад занять</h1><button class="pri" onclick="editS()">+ Заняття</button></div>`+S.sched.slice().sort((a,b)=>a.starts_at<b.starts_at?-1:1).map(x=>`<div class="les"><div class="fl"><b>${E(x.title)}</b> ${x.cancelled?'<span class="tag">скасовано</span>':''}<div class="mu">${fdt(x.starts_at)} · ${S.sg.filter(g=>g.schedule_id==x.id).map(g=>E(gl(g.group_id))).join(', ')||'без груп'}</div><div class="mu">${E(x.description)}</div></div><button onclick="editS('${x.id}')">Ред./перенести</button><button onclick="W(async()=>{await tt('schedule','${x.id}',{cancelled:${!x.cancelled}});await load()})">${x.cancelled?'Відновити':'Скасувати'}</button><button onclick="del('schedule','${x.id}')">✕</button></div>`).join('')||'<p class="mu">Занять ще немає</p>'}
+function editS(id){const x=id?by(S.sched,id):{};
+ form('Заняття',[{k:'title',l:'Назва уроку'},{k:'description',l:'Короткий опис теми',t:'area'},{k:'dt',l:'Дата та година',t:'datetime-local'},{k:'zoom_url',l:'Посилання на Zoom (https://…)'},{k:'gs',l:'Групи (можна кілька)',t:'chk',o:S.groups.map(g=>[g.id,gl(g.id)])}],{...x,dt:loc(x.starts_at),gs:S.sg.filter(g=>g.schedule_id==id).map(g=>g.group_id)},async o=>{
+  if(!o.dt)throw new Error('Вкажіть дату й час');const d={title:o.title,description:o.description,starts_at:new Date(o.dt).toISOString(),zoom_url:o.zoom_url||null};
+  let sid=id;if(id)await tt('schedule',id,d);else sid=(await q(sb.from('schedule').insert(d).select()))[0].id;
+  await q(sb.from('schedule_groups').delete().eq('schedule_id',sid));if(o.gs.length)await q(sb.from('schedule_groups').insert(o.gs.map(g=>({schedule_id:sid,group_id:g}))))})}
+/* ---------- бібліотека ---------- */
+const CATS=['TEXTURES','HDRI MAPS','3D MODELS','REFERENCES','ADDITIONAL FILES'];
+function lib(){return `<div class="row"><h1>Бібліотека ресурсів</h1>${admin?'<button class="pri" onclick="editR()">+ Ресурс</button>':''}</div><div class="row"><input placeholder="Пошук за назвою" style="max-width:260px" value="${E(V.rq||'')}" oninput="V.rq=this.value;$('#rg').innerHTML=rcards();hy()"><select style="max-width:220px" onchange="V.rc=this.value;$('#rg').innerHTML=rcards();hy()"><option value="">Усі категорії</option>${CATS.map(c=>`<option ${V.rc==c?'selected':''}>${c}</option>`).join('')}</select></div><div class="grid" id="rg">${rcards()}</div>`}
+function rcards(){const k=(V.rq||'').toLowerCase();
+ return S.res.filter(r=>(r.title||'').toLowerCase().includes(k)&&(!V.rc||r.category==V.rc)).sort((a,b)=>a.created_at<b.created_at?1:-1).map(r=>`<div class="card">${r.preview_path?`<img class="pv" data-p="${E(r.preview_path)}" alt="">`:'<div class="pv">🧊</div>'}<h3 style="margin-top:10px">${E(r.title)}</h3><div class="mu">${E(r.description)}</div><div class="row"><span class="tag">${E(r.category)}${r.subcategory?' · '+E(r.subcategory):''}</span><span class="tag">${E(r.format)} · ${sz(r.size_bytes)}</span></div><div class="row"><button class="pri" onclick="dlF('${E(r.file_path)}','${E(r.file_name)}')">Завантажити</button>${admin?`<button onclick="editR('${r.id}')">Ред.</button><button onclick="del('resources','${r.id}')">✕</button>`:''}</div></div>`).join('')||'<p class="mu">Ресурсів немає</p>'}
+function editR(id){const r=id?by(S.res,id):{};
+ form('Ресурс',[{k:'title',l:'Назва'},{k:'description',l:'Опис',t:'area'},{k:'category',l:'Категорія',t:'sel',o:CATS.map(c=>[c,c])},{k:'subcategory',l:'Підкатегорія (дерево, метал, природне освітлення…)'},{k:'pf',l:'Зображення-перегляд',t:'file',a:'image/*'},{k:'ff',l:'Файл ресурсу',t:'file'},{k:'lesson_id',l:'Прив’язати до уроку',t:'sel',o:[['','— без уроку —'],...S.lessons.map(l=>[l.id,ct(l.course_id)+' · '+l.n+'. '+l.title])]},{k:'course_id',l:'Доступний курсу',t:'sel',o:[['','Усім курсам'],...S.courses.map(c=>[c.id,c.title])]},{k:'gs',l:'Лише групам (порожньо = усьому курсу)',t:'chk',o:S.groups.map(g=>[g.id,gl(g.id)])}],{...r,gs:S.rg.filter(g=>g.resource_id==id).map(g=>g.group_id)},async o=>{
+  if(!id&&!o.ff)throw new Error('Оберіть файл ресурсу');
+  const d={title:o.title,description:o.description,category:o.category,subcategory:o.subcategory||null,lesson_id:o.lesson_id||null,course_id:o.course_id||null};
+  if(o.pf)d.preview_path=o.pf[0].p;if(o.ff){const f=o.ff[0];Object.assign(d,{file_path:f.p,file_name:f.n,size_bytes:f.s,format:(f.n.split('.').pop()||'').toUpperCase()})}
+  let rid=id;if(id)await tt('resources',id,d);else rid=(await q(sb.from('resources').insert(d).select()))[0].id;
+  await q(sb.from('resource_groups').delete().eq('resource_id',rid));if(o.gs.length)await q(sb.from('resource_groups').insert(o.gs.map(g=>({resource_id:rid,group_id:g}))))})}
+/* ---------- прогрес ---------- */
+function aProg(){const gs=S.groups.filter(g=>!V.c||g.course_id==V.c);
+ return `<h1>Прогрес груп</h1><div class="row"><select style="max-width:220px" onchange="go('prog',{c:this.value})"><option value="">Оберіть курс</option>${S.courses.map(c=>`<option value="${c.id}" ${V.c==c.id?'selected':''}>${E(c.title)}</option>`).join('')}</select><select style="max-width:220px" onchange="go('prog',{c:V.c,g:this.value})"><option value="">Оберіть групу</option>${gs.map(g=>`<option value="${g.id}" ${V.g==g.id?'selected':''}>${E(g.name)}</option>`).join('')}</select></div>`+(V.g?progTable():'<p class="mu">Оберіть курс і групу</p>')}
+function pRows(){const g=by(S.groups,V.g),k=(V.q||'').toLowerCase();
+ return GS(g.id).map(id=>({id,n:nm(id),d:done(id,g.course_id),p:pc(id,g.course_id),a:last(id)||''})).filter(r=>r.n.toLowerCase().includes(k)&&(!V.act||(r.a&&new Date(r.a)>Date.now()-7*864e5))).sort((a,b)=>V.so?b.p-a.p:a.n<b.n?-1:1)}
+function progTable(){const R=pRows(),g=by(S.groups,V.g),avg=R.length?Math.round(R.reduce((a,r)=>a+r.p,0)/R.length):0;
+ return `<div class="row"><span class="tag">Середній прогрес: ${avg}%</span><span class="tag">Відстають (&lt;35%): ${R.filter(r=>r.p<35).length}</span><input placeholder="Пошук за прізвищем" style="max-width:220px" value="${E(V.q||'')}" oninput="V.q=this.value;$('#pt').innerHTML=pBody()"><label class="ck"><input type="checkbox" ${V.so?'checked':''} onchange="V.so=this.checked;$('#pt').innerHTML=pBody()">Сортувати за прогресом</label><label class="ck"><input type="checkbox" ${V.act?'checked':''} onchange="V.act=this.checked;$('#pt').innerHTML=pBody()">Активні за 7 днів</label><button onclick="csv()">Експорт CSV (Excel)</button></div><div class="tw"><table><tr><th>№</th><th>Прізвище та ім’я</th><th>Пройдено</th><th style="width:30%">Прогрес</th><th>Остання активність</th></tr><tbody id="pt">${pBody()}</tbody></table></div><p class="mu">Прогрес показує проходження матеріалів, а не оцінки за домашні завдання. Уроків у курсі: ${total(g.course_id)}.</p>`}
+function pBody(){const t=total(by(S.groups,V.g).course_id);return pRows().map((r,i)=>`<tr><td>${i+1}</td><td><a class="bk" onclick="go('stu',{id:'${r.id}',c:'${by(S.groups,V.g).course_id}',g:'${V.g}'})">${E(r.n)}</a></td><td>${r.d}/${t}</td><td>${bar(r.p)}<span class="mu">${r.p}%</span></td><td>${fd(r.a)}</td></tr>`).join('')}
+function csv(){const g=by(S.groups,V.g),t=total(g.course_id),l=[['№','Прізвище та ім’я','Пройдено','Всього','Прогрес %','Остання активність'],...pRows().map((r,i)=>[i+1,r.n,r.d,t,r.p,r.a?fd(r.a):''])].map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+l],{type:'text/csv'}));a.download='progress-'+g.name+'.csv';a.click()}
+function aStu(){const id=V.id,p=S.prog.filter(x=>x.student_id==id).map(x=>x.lesson_id),acs=S.acc,c=by(S.courses,V.c),e=EN(id).find(x=>x.group_id==V.g)||{};
+ return `<a class="bk" onclick="go('prog',{c:V.c,g:V.g})">← Прогрес групи</a><h1>${E(nm(id))}</h1><p class="mu">Логін: ${E(by(S.prof,id).login)} · Курс: ${E(ct(V.c))} · Група: ${E(gn(V.g))} · Зараховано: ${fd(e.created_at)} · Прогрес: ${pc(id,V.c)}% · Остання активність: ${fd(last(id))}</p>`+LS(V.c).map(l=>{const d=p.includes(l.id),o=c.is_open&&(l.open_all||acs.some(a=>a.lesson_id==l.id&&(a.student_id==id||a.group_id==V.g)));return `<div class="les ${d?'dn':''}"><div class="num">${d?'✓':l.n}</div><div class="fl"><b>${E(l.title)}</b></div><span class="tag">${d?'Пройдений':o?'Відкритий, не пройдений':'Закритий'}</span></div>`}).join('')}
+/* ---------- учень ---------- */
+function ST(){return({home:sHome,lessons:sLessons,lesson:sLesson,sched:sSched,lib}[V.t]||sHome)()}
+const myEn=()=>EN(U.id).filter(e=>by(S.courses,e.course_id).id&&by(S.groups,e.group_id).id);
+function sHome(){const en=myEn(),gs=en.map(e=>e.group_id);
+ const nx=S.sched.filter(x=>!x.cancelled&&new Date(x.starts_at)>=new Date()&&S.sg.some(g=>g.schedule_id==x.id&&gs.includes(g.group_id))).sort((a,b)=>a.starts_at<b.starts_at?-1:1)[0];
+ const nw=S.res.slice().sort((a,b)=>a.created_at<b.created_at?1:-1).slice(0,3);
+ const ng=nx?(S.sg.find(g=>g.schedule_id==nx.id&&gs.includes(g.group_id))||{}).group_id:null,z=nx?url(nx.zoom_url||by(S.groups,ng).zoom_url):'';
+ return `<h1>Вітаємо, ${E(U.full_name||U.login)}!</h1>`+(nx?`<div class="card" style="margin:14px 0"><div class="mu">Найближче заняття</div><h3>${E(nx.title)}</h3><div class="mu">${fdt(nx.starts_at)} · ${E(gl(ng))}</div>${z?`<div class="row"><a href="${E(z)}" target="_blank" rel="noopener"><button class="pri">Приєднатися до Zoom</button></a></div>`:''}</div>`:'')+
+ `<div class="grid" style="margin-top:14px">`+en.map(e=>{const av=S.lessons.filter(l=>l.course_id==e.course_id).length,p=pc(U.id,e.course_id);return `<div class="card"><div class="mu">${E(gn(e.group_id))}</div><h3>${E(ct(e.course_id))}</h3>${bar(p)}<div class="mu">Прогрес ${p}% · пройдено ${done(U.id,e.course_id)} · доступно ${av} з ${total(e.course_id)}</div><div class="row"><button class="pri" onclick="go('lessons',{c:'${e.course_id}',g:'${e.group_id}'})">Уроки та матеріали</button></div></div>`}).join('')+`</div>`+(en.length?'':'<p class="mu">Адміністратор ще не зарахував вас до групи.</p>')+(nw.length?`<h2>Нові матеріали</h2>`+nw.map(r=>`<div class="les"><div class="fl"><b>${E(r.title)}</b><div class="mu">${E(r.category)} · ${E(r.format)}</div></div><button onclick="dlF('${E(r.file_path)}','${E(r.file_name)}')">Завантажити</button></div>`).join(''):'')+`<div class="warn">Готову роботу надсилай у Telegram-групу своєї навчальної групи.</div>`}
+function sLessons(){const L=LS(V.c),pr=S.prog.map(p=>p.lesson_id);
+ return `<a class="bk" onclick="go('home')">← Кабінет</a><h1>${E(ct(V.c))}</h1><p class="mu">Група: ${E(gn(V.g))}</p>`+(L.map(l=>`<div class="les ${pr.includes(l.id)?'dn':''}" style="cursor:pointer" onclick="go('lesson',{id:'${l.id}',c:'${V.c}',g:'${V.g}'})"><div class="num">${pr.includes(l.id)?'✓':l.n}</div><div class="fl"><b>${E(l.title)}</b><div class="mu">${E(l.description)}</div></div></div>`).join('')||'<p class="mu">Відкритих уроків поки немає</p>')}
+function vid(u,p){if(p)return `<video controls preload="metadata" data-p="${E(p)}"></video>`;return url(u)?`<a href="${E(url(u))}" target="_blank" rel="noopener"><button class="pri">▶ Відкрити відео</button></a>`:'<p class="mu">Відео ще не додано</p>'}
+function sLesson(){const l=by(S.lessons,V.id);
+ if(!l.id)return `<a class="bk" onclick="go('home')">← Кабінет</a><div class="card"><h1>Урок закритий</h1></div>`;
+ const rs=S.res.filter(r=>r.lesson_id==l.id),tg=url(by(S.groups,V.g).telegram_url),d=S.prog.some(p=>p.lesson_id==l.id);
+ return `<a class="bk" onclick="go('lessons',{c:'${V.c}',g:'${V.g}'})">← До уроків</a>
+ <div class="blk"><small>БЛОК 1 · ТЕМА УРОКУ</small><h1>Урок ${l.n}. ${E(l.title)}</h1><p>${E(l.description)}</p>${l.goal?`<p><b>Мета:</b> ${E(l.goal)}</p>`:''}${l.tools?`<p><b>Інструменти Blender:</b> ${E(l.tools)}</p>`:''}</div>
+ <div class="blk"><small>БЛОК 2 · МАТЕРІАЛИ ДО УРОКУ</small><p class="pre">${E(l.materials)||'—'}</p></div>
+ <div class="blk"><small>БЛОК 3 · КОРОТКИЙ ВІДЕООГЛЯД</small><div style="margin-top:8px">${vid(l.video_short,l.video_short_path)}</div></div>
+ <div class="blk"><small>БЛОК 4 · ВІДЕОУРОК</small><div style="margin-top:8px">${vid(l.video_main,l.video_main_path)}</div></div>
+ <div class="blk"><small>БЛОК 5 · ПРАКТИЧНЕ ЗАВДАННЯ</small><p class="pre">${E(l.task)||'—'}</p><div class="warn">Готову роботу надсилай у Telegram-групу своєї навчальної групи.${tg?` <a class="bk" href="${E(tg)}" target="_blank" rel="noopener">Відкрити Telegram</a>`:''}</div></div>
+ <div class="blk"><small>БЛОК 6 · РЕФЕРЕНСИ</small>${(l.refs||[]).length?`<div class="gal" style="margin-top:8px">${l.refs.map(p=>`<img data-p="${E(p)}" alt="" onclick="showM('<img src=&quot;'+this.src+'&quot; style=&quot;width:100%&quot;><div class=row><button onclick=cl()>Закрити</button></div>')">`).join('')}</div>`:'<p class="mu">—</p>'}</div>
+ <div class="blk"><small>БЛОК 7 · ДОДАТКОВІ РЕСУРСИ</small>${l.extra?`<p class="pre">${E(l.extra)}</p>`:''}${rs.map(r=>`<div class="les"><div class="fl"><b>${E(r.title)}</b><div class="mu">${E(r.category)} · ${E(r.format)} · ${sz(r.size_bytes)}</div></div><button onclick="dlF('${E(r.file_path)}','${E(r.file_name)}')">Завантажити</button></div>`).join('')||(l.extra?'':'<p class="mu">—</p>')}</div>
+ <div class="blk"><small>БЛОК 8 · ЗАВЕРШЕННЯ УРОКУ</small><div class="row">${d?'<span class="tag">✓ Урок пройдено</span>':`<button class="pri" onclick="markDone('${l.id}')">Позначити урок як пройдений</button>`}</div></div>`}
+function markDone(id){W(async()=>{await q(sb.from('progress').insert({student_id:U.id,lesson_id:id}));await load()})}
+function sSched(){const gs=myEn().map(e=>e.group_id);
+ return `<h1>Розклад занять</h1>`+(S.sched.filter(x=>S.sg.some(g=>g.schedule_id==x.id&&gs.includes(g.group_id))).sort((a,b)=>a.starts_at<b.starts_at?-1:1).map(x=>{const g=(S.sg.find(s=>s.schedule_id==x.id&&gs.includes(s.group_id))||{}).group_id,z=url(x.zoom_url||by(S.groups,g).zoom_url);return `<div class="card" style="margin-top:10px"><h3>${E(x.title)} ${x.cancelled?'<span class="tag">скасовано</span>':''}</h3><div class="mu">${fdt(x.starts_at)} · ${E(gl(g))}</div><p>${E(x.description)}</p>${z&&!x.cancelled?`<a href="${E(z)}" target="_blank" rel="noopener"><button class="pri">Приєднатися до Zoom</button></a>`:''}</div>`}).join('')||'<p class="mu">Занять поки немає</p>')}
+init();
+</script>
+</body>
+</html>
