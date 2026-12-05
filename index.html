@@ -41,7 +41,7 @@ a.bk{color:var(--tq);cursor:pointer}#toast{position:fixed;left:50%;transform:tra
 </style>
 </head>
 <body>
-<div style="background:#1e293b;color:#e2e8f0;padding:8px 14px;font:13px system-ui;display:flex;gap:10px;align-items:center;flex-wrap:wrap">Дані зберігаються лише в цьому браузері. <button onclick="mExp()">Зберегти копію</button><button onclick="mImp()">Відновити з копії</button></div>
+<div style="background:#1e293b;color:#e2e8f0;padding:8px 14px;font:13px system-ui;display:flex;gap:10px;align-items:center;flex-wrap:wrap">Дані зберігаються в браузері та (за налаштування адміністратора) на GitHub. <button onclick="mGHset()">Синхронізація з GitHub</button><button onclick="mExp()">Зберегти копію</button><button onclick="mImp()">Відновити з копії</button></div>
 <header><div class="bar"><div class="logo">3D <b>SPACE</b></div><nav id="nav"></nav></div></header>
 <main id="app"><p class="mu">Завантаження…</p></main>
 <div id="m"></div><div id="toast"></div>
@@ -57,12 +57,36 @@ try{Object.assign(mDB,JSON.parse(localStorage.getItem('sp3d')||'{}'))}catch(e){}
 const mSave=()=>{try{localStorage.setItem('sp3d',JSON.stringify(mDB));localStorage.setItem('sp3d_s',mME?mME.id:'')}catch(e){toast('Недостатньо місця у сховищі браузера')}};
 if(!mDB.courses.length){for(let i=1;i<=10;i++)mAdd('courses',{n:i,title:'Курс '+i,description:'',cover_path:null,is_open:false,archived:false});mSave()}
 try{mME=mDB.profiles.find(p=>p.id==localStorage.getItem('sp3d_s'))||null}catch(e){}
-const mH=async(s,salt)=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
-const mCred=async p=>{const salt=mUid();return{salt,ph:await mH(p,salt)}};
+const mHex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const mH=async(s,salt,alg)=>{const t=new TextEncoder();if(alg!='p2')return mHex(await crypto.subtle.digest('SHA-256',t.encode(salt+s)));
+ const k=await crypto.subtle.importKey('raw',t.encode(s),'PBKDF2',false,['deriveBits']);
+ return mHex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:t.encode(salt),iterations:200000,hash:'SHA-256'},k,256))};
+const mCred=async p=>{const salt=mUid();return{salt,alg:'p2',ph:await mH(p,salt,'p2')}};
 const mIDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('sp3d_files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function mFile(m,k,v){const d=await mIDB();return new Promise((ok,no)=>{const s=d.transaction('f',m=='get'?'readonly':'readwrite').objectStore('f');const r=m=='get'?s.get(k):s.put(v,k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+const mSH=['profiles','courses','groups','enrollments','lessons','lesson_access','schedule','schedule_groups','resources','resource_groups'];
+const mGH=()=>{try{return JSON.parse(localStorage.getItem('sp3d_gh')||'null')}catch(e){return null}};
+const mLU=()=>+localStorage.getItem('sp3d_u')||0;
+async function mPull(){try{const r=await fetch('data.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const d=await r.json();
+ if(!d||!d.profiles||!(d.u>mLU()))return;mSH.forEach(k=>mDB[k]=d[k]||[]);
+ const ids=new Set(mDB.profiles.map(p=>p.id));mDB.progress=mDB.progress.filter(p=>ids.has(p.student_id));
+ if(mME)mME=mDB.profiles.find(p=>p.id==mME.id)||null;mSave()}catch(e){}}
+let mTm=0;const mQueue=()=>{clearTimeout(mTm);mTm=setTimeout(mPush,2500)};
+async function mPush(){const c=mGH();if(!c)return;
+ try{const body={u:mLU()||Date.now()};mSH.forEach(k=>body[k]=mDB[k]);
+  const url='https://api.github.com/repos/'+c.repo+'/contents/data.json',H={Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'};
+  const g=await fetch(url+'?ref='+encodeURIComponent(c.branch),{headers:H});const sha=g.ok?(await g.json()).sha:undefined;
+  const r=await fetch(url,{method:'PUT',headers:H,body:JSON.stringify({message:'Оновлення даних сайту',content:btoa(unescape(encodeURIComponent(JSON.stringify(body)))),branch:c.branch,sha})});
+  if(!r.ok)throw new Error((await r.json()).message||r.status);toast('Збережено на GitHub (на сайті з’явиться за 1–2 хв)')}
+ catch(e){toast('GitHub: '+e.message)}}
+function mGHset(){if(!mME||mME.role!='admin')return toast('Лише для адміністратора');const c=mGH()||{repo:'ksuha-art/site-blender3d',branch:'main',token:''};
+ const repo=prompt('Репозиторій (власник/назва):',c.repo);if(repo===null)return;
+ const branch=prompt('Гілка:',c.branch);if(branch===null)return;
+ const token=prompt('Токен доступу GitHub (залиште порожнім, щоб вимкнути синхронізацію):',c.token);if(token===null)return;
+ if(!token.trim()){localStorage.removeItem('sp3d_gh');return toast('Синхронізацію вимкнено')}
+ localStorage.setItem('sp3d_gh',JSON.stringify({repo:repo.trim(),branch:branch.trim()||'main',token:token.trim()}));localStorage.setItem('sp3d_u',Date.now());mPush()}
 function mExp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(mDB)],{type:'application/json'}));a.download='3dspace-backup.json';a.click()}
-function mImp(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());if(!d.profiles||!d.courses)throw 0;Object.keys(mDB).forEach(k=>mDB[k]=d[k]||[]);mSave();location.reload()}catch(e){toast('Некоректний файл копії')}};i.click()}
+function mImp(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());if(!d.profiles||!d.courses)throw 0;Object.keys(mDB).forEach(k=>mDB[k]=d[k]||[]);localStorage.setItem('sp3d_u',Date.now());mSave();mQueue();location.reload()}catch(e){toast('Некоректний файл копії')}};i.click()}
 function mVis(t){
  if(mME.role=='admin')return mDB[t];
  const me=mME.id,en=mDB.enrollments.filter(e=>e.student_id==me),gs=en.map(e=>e.group_id),cs=en.map(e=>e.course_id);
@@ -80,13 +104,15 @@ function mVis(t){
   case'progress':return mDB.progress.filter(p=>p.student_id==me);
  }return[]}
 const mFlt=(rows,f)=>rows.filter(r=>(f||[]).every(([c,o,v])=>o=='eq'?r[c]==v:v.includes(r[c])));
-async function api(b){const r=await mApi(b);if(b.a!='select'&&b.a!='me'&&b.fn!='touch')mSave();return r}
+async function api(b){const r=await mApi(b);if(b.a!='select'&&b.a!='me'&&b.fn!='touch')mSave();
+ if(mME&&mME.role=='admin'&&['insert','update','delete','admin','setup'].includes(b.a)&&!r.error){localStorage.setItem('sp3d_u',Date.now());mQueue()}return r}
 async function mApi(b){
  const e=m=>({data:null,error:{message:m}}),ok=d=>({data:d===undefined?null:d,error:null}),T=b.t;
  if(b.a=='me'){const u=mME?mCl(mDB.profiles.find(p=>p.id==mME.id)):null;if(u){delete u.ph;delete u.salt}return ok({user:u,needsSetup:!mDB.profiles.some(p=>p.role=='admin')})}
  if(b.a=='logout'){mME=null;return ok()}
- if(b.a=='login'){const p=mDB.profiles.find(x=>x.login==b.login);if(!p||p.ph!=await mH(b.password,p.salt))return e('Невірний логін або пароль');if(p.status=='blocked')return e('Обліковий запис заблоковано.');mME=p;return ok({ok:1})}
- if(b.a=='signup'){if(mDB.profiles.some(x=>x.login==b.login))return e('Такий логін уже зайнятий');mME=mAdd('profiles',{login:b.login,full_name:b.full_name,role:'student',status:'pending',...await mCred(b.password)});return ok({ok:1})}
+ if(b.a=='login'){const p=mDB.profiles.find(x=>x.login==b.login);if(!p||p.ph!=await mH(b.password,p.salt,p.alg))return e('Невірний логін або пароль');if(p.status=='blocked')return e('Обліковий запис заблоковано.');mME=p;return ok({ok:1})}
+ if(b.a=='signup')return e('Самореєстрація недоступна: логін і пароль створює адміністратор');
+ if(false){mME=mAdd('profiles',{login:b.login,full_name:b.full_name,role:'student',status:'pending',...await mCred(b.password)});return ok({ok:1})}
  if(b.a=='setup'){if(mDB.profiles.some(x=>x.role=='admin'))return e('Адміністратор уже існує');if(!/^[a-z0-9._-]{3,30}$/.test(b.login))return e('Логін: 3–30 символів a-z, 0-9, . _ -');if((b.password||'').length<8)return e('Пароль адміністратора — щонайменше 8 символів');mME=mAdd('profiles',{login:b.login,full_name:'Адміністратор',role:'admin',status:'active',...await mCred(b.password)});return ok({ok:1})}
  if(!mME)return e('Потрібен вхід');
  const isA=mME.role=='admin';
@@ -154,6 +180,7 @@ async function adm(b){const r=await api(Object.assign({a:'admin'},b));if(r.error
 function go(t,o){V=Object.assign({t},o||{});render();scrollTo(0,0)}
 /* ---------- старт і вхід ---------- */
 async function init(){
+ await mPull();
  const r=await api({a:'me'});
  if(r.error){$('#app').innerHTML='<div class="card"><h1>Сервер недоступний</h1><p class="mu">'+E(r.error.message)+'</p></div>';return}
  if(r.data.needsSetup||location.hash=='#setup')return setupView(r.data.needsSetup);
